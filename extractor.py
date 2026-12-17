@@ -155,6 +155,15 @@ def extract(path: str) -> dict:
         lines = _ocr_lines(path)
         mode = "ocr"
 
+    return parse_lines(lines, mode=mode, pages=page_count, name=os.path.basename(path))
+
+
+def parse_lines(lines: list[str], mode: str = "ocr", pages: int = 1, name: str = "invoice") -> dict:
+    """Turn already-extracted text lines into the invoice JSON.
+
+    Used for PDFs read on the server and for text OCR'd in the visitor's browser.
+    """
+    page_count = pages
     invoice_no = _first(lines, [
         r"رقم\s*الفاتورة\s*:?\s*([A-Za-z0-9][A-Za-z0-9\-/\.]{2,24})",
         r"(?:Invoice|INV)\s*(?:No\.?|Number|#)\s*:?\s*([A-Za-z0-9][A-Za-z0-9\-/\.]{2,24})",
@@ -217,7 +226,7 @@ def extract(path: str) -> dict:
     flagged += sum(1 for c in checks if not c["ok"])
 
     return {
-        "file": os.path.basename(path),
+        "file": name,
         "pages": page_count,
         "mode": mode,
         "fields": fields,
