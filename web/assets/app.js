@@ -181,19 +181,20 @@ async function upload(file) {
   hideNotice();
   els.dropzone.hidden = true;
   els.working.hidden = false;
-  els.workingText.textContent = "جارٍ رفع الفاتورة…";
 
-  const slow = setTimeout(() => {
-    els.workingText.textContent = "بنجهّز السيرفر، ثانية واحدة…";
-  }, 2500);
-  const slower = setTimeout(() => {
-    els.workingText.textContent = "السيرفر كان نايم، بيصحى الآن — عادةً أقل من دقيقة. متقفلش الصفحة.";
-  }, 15000);
+  const t0 = performance.now();
+  const setPhase = () => {
+    const ms = performance.now() - t0;
+    const phase = warm.ready ? "بنقرا الفاتورة" : "بنجهّز السيرفر";
+    const shown = ms < 10000 ? (ms / 1000).toFixed(1) : String(Math.floor(ms / 1000));
+    els.workingText.textContent = `${phase}… ${shown} ث`;
+  };
+  setPhase();
+  const tick = setInterval(setPhase, 500);
 
   try {
     const res = await fetch(`${API}/api/extract`, { method: "POST", body: file });
-    clearTimeout(slow);
-    clearTimeout(slower);
+    clearInterval(tick);
     const data = await res.json().catch(() => null);
     if (!res.ok) throw new Error((data && data.error) || `HTTP ${res.status}`);
     if (data && data.error) throw new Error(data.error);
@@ -203,8 +204,7 @@ async function upload(file) {
     render(data);
     $("#result").scrollIntoView({ behavior: "smooth", block: "start" });
   } catch (err) {
-    clearTimeout(slow);
-    clearTimeout(slower);
+    clearInterval(tick);
     els.working.hidden = true;
     els.dropzone.hidden = false;
     const msg = err && err.message && /[\u0600-\u06FF]/.test(err.message)
@@ -230,6 +230,7 @@ function reset() {
   els.sub.textContent =
     "فاتورة ضريبية سعودية فيها خطأ في حساب الضريبة. الأداة قرأت الحقول التسعة، وعلّمت حقل الضريبة لأنه لا يساوي 15% من الصافي.";
   loadExample();
+prewarm();
   $("#upload").scrollIntoView({ behavior: "smooth", block: "center" });
 }
 
@@ -264,6 +265,14 @@ els.dropzone.addEventListener("drop", (e) => {
   if (f) upload(f);
 });
 
+const warm = { ready: false };
+function prewarm() {
+  if (!API) { warm.ready = true; return; }
+  fetch(`${API}/health`, { cache: "no-store", mode: "cors" })
+    .then((r) => { warm.ready = r.ok; })
+    .catch(() => { warm.ready = false; });
+}
+
 async function loadExample() {
   try {
     const res = await fetch("/assets/example.json");
@@ -274,3 +283,4 @@ async function loadExample() {
 }
 
 loadExample();
+prewarm();
