@@ -17,6 +17,15 @@ import unicodedata
 
 import pdfplumber
 
+OCR_MAX_PAGES = int(os.environ.get("OCR_MAX_PAGES", "5"))
+OCR_TIMEOUT = float(os.environ.get("OCR_TIMEOUT", "40"))
+OCR_BUDGET = float(os.environ.get("OCR_BUDGET", "60"))
+
+
+class ScanTooHeavy(Exception):
+    """A scanned PDF that would take too long to OCR for a demo request."""
+
+
 AR = "\u0600-\u06ff\u0750-\u077f\ufb50-\ufdff\ufe70-\ufeff"
 AR_RE = re.compile(f"[{AR}]")
 MONEY_RE = re.compile(r"[0-9][0-9,]*(?:\.[0-9]{1,2})?")
@@ -69,20 +78,31 @@ def _lines(page) -> list[str]:
 
 
 def _ocr_lines(path: str) -> list[str]:
+    import time
     import pymupdf
 
-    out = []
-    for page in pymupdf.open(path):
-        pix = page.get_pixmap(dpi=300)
+    doc = pymupdf.open(path)
+    pages = len(doc)
+    if pages > OCR_MAX_PAGES:
+        raise ScanTooHeavy("too many pages")
+    dpi = 300 if pages <= 2 else 200
+    out: list[str] = []
+    started = time.monotonic()
+    for page in doc:
+        if time.monotonic() - started > OCR_BUDGET:
+            raise ScanTooHeavy("time budget")
+        pix = page.get_pixmap(dpi=dpi)
         with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as fh:
             fh.write(pix.tobytes("png"))
             tmp = fh.name
         try:
             res = subprocess.run(
                 ["tesseract", tmp, "stdout", "-l", "ara+eng", "--psm", "6"],
-                capture_output=True, text=True, timeout=180,
+                capture_output=True, text=True, timeout=OCR_TIMEOUT,
             )
             text = res.stdout
+        except subprocess.TimeoutExpired:
+            raise ScanTooHeavy("tesseract timeout")
         finally:
             os.unlink(tmp)
         for line in text.splitlines():
