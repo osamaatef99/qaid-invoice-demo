@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>قيد — استخراج بيانات الفواتير</title>
+<meta name="description" content="ارفع فاتورة PDF وشاهد الحقول المستخرجة أمامك، مع تعليم كل صف يحتاج مراجعة بشرية.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23171721'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%235266eb'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+
+<header class="nav">
+  <div class="nav-inner">
+    <a class="wordmark" href="/">
+      <span class="wordmark-dot" aria-hidden="true"></span>
+      <span>قيد</span>
+    </a>
+    <nav class="nav-links" aria-label="روابط">
+      <a href="#how">كيف يعمل</a>
+      <a href="#result">مثال</a>
+    </nav>
+    <a class="btn btn-primary btn-nav" href="#upload">ارفع فاتورة</a>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="container">
+      <p class="eyebrow">استخراج بيانات الفواتير · لشركات المحاسبة</p>
+      <h1>فاتورتك إلى جدول،<br>في أقل من دقيقة.</h1>
+      <p class="lead">
+        ارفع فاتورة PDF، وشاهد الحقول المستخرجة أمامك: رقم الفاتورة، التاريخ،
+        الرقم الضريبي، الإجمالي قبل الضريبة، الضريبة، والإجمالي المستحق.
+        وكل صف يحتاج مراجعة بشرية معلَّم بوضوح.
+      </p>
+
+      <div class="upload-card" id="upload">
+        <form class="dropzone" id="dropzone" tabindex="0">
+          <svg class="doc-icon" viewBox="0 0 48 48" aria-hidden="true">
+            <path d="M12 4h17l9 9v31H12z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+            <path d="M29 4v9h9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+            <path d="M18 27h14M18 33h9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+          <p class="drop-title">أفلت فاتورة PDF هنا</p>
+          <p class="drop-sub">أو اختر ملفاً من جهازك</p>
+          <button type="button" class="btn btn-primary" id="pick">اختر ملف PDF</button>
+          <input type="file" id="file" accept="application/pdf,.pdf" hidden>
+          <p class="micro">PDF فقط — لا صور موبايل · حتى ١٠ ميجابايت · الملف لا يُخزَّن بعد الاستخراج</p>
+        </form>
+
+        <div class="working" id="working" hidden>
+          <div class="working-row">
+            <span class="spinner" aria-hidden="true"></span>
+            <span id="working-text">جارٍ قراءة الفاتورة…</span>
+          </div>
+          <div class="bar"><span></span></div>
+        </div>
+
+        <div class="notice" id="notice" hidden></div>
+      </div>
+      <p class="hero-foot">كل صف معلَّم يُراجعه شخص قبل التسليم.</p>
+    </div>
+  </section>
+
+  <section class="section" id="result">
+    <div class="container">
+      <div class="section-head">
+        <p class="eyebrow" id="result-eyebrow">مثال</p>
+        <h2 id="result-title">هكذا يظهر الناتج</h2>
+        <p class="section-sub" id="result-sub">
+          فاتورة ضريبية سعودية فيها خطأ في حساب الضريبة. الأداة قرأت الحقول التسعة،
+          وعلّمت حقل الضريبة لأنه لا يساوي 15% من الصافي.
+        </p>
+      </div>
+
+      <article class="result" id="result-card" aria-live="polite"></article>
+    </div>
+  </section>
+
+  <section class="section section-tight" id="how">
+    <div class="container">
+      <div class="section-head">
+        <p class="eyebrow">كيف يعمل</p>
+        <h2>ثلاثة أشياء تقولها لعميلك قبل أن يسأل</h2>
+      </div>
+      <div class="cards">
+        <article class="card">
+          <h3>PDF فقط، لا صور موبايل</h3>
+          <p>
+            نقرأ نص الفاتورة مباشرة، وهذا أدق ما يمكن. الفاتورة الممسوحة تُقرأ بـ OCR
+            بدقة أقل، وصور الموبايل غير مدعومة في هذه النسخة التجريبية.
+          </p>
+        </article>
+        <article class="card">
+          <h3>كل صف معلَّم يُراجعه إنسان</h3>
+          <p>
+            الاستخراج آلي، والمراجعة بشرية. لا يُسلَّم صف معلَّم قبل أن يعتمده شخص،
+            والملف النهائي إكسل جاهز للمحاسب.
+          </p>
+        </article>
+        <article class="card">
+          <h3>لا نحتفظ بالفواتير</h3>
+          <p>
+            الملف يُعالج ويُحذف بعد الاستخراج. لا حساب، ولا تخزين، ولا مشاركة
+            مع أي طرف آخر.
+          </p>
+        </article>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="container footer-inner">
+    <div>
+      <div class="wordmark wordmark-dark">
+        <span class="wordmark-dot" aria-hidden="true"></span>
+        <span>قيد</span>
+      </div>
+      <p class="footer-note">استخراج بيانات الفواتير لشركات المحاسبة.</p>
+    </div>
+    <p class="footer-legal">نسخة تجريبية · ٢٠٢٦</p>
+  </div>
+</footer>
+
+<script src="/config.js"></script>
+<script src="/assets/app.js"></script>
+</body>
+</html>
