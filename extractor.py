@@ -198,6 +198,9 @@ def parse_lines(lines: list[str], mode: str = "ocr", pages: int = 1, name: str =
                        "detail": f"المتوقع {_fmt(base * 0.15)} · المقروء {_fmt(vat_amt)}"})
         checks.append({"label": "الإجمالي = الصافي + الضريبة", "ok": not total_bad,
                        "detail": f"المتوقع {_fmt(base + vat_amt)} · المقروء {_fmt(total)}"})
+    if subtotal is None or vat_amt is None or total is None:
+        checks.append({"label": "الحساب متحقَّق", "ok": False,
+                       "detail": "فيه أرقام مالية ناقصة، فمش قادرين نتحقق من الحساب"})
     if items:
         s_items = sum(float(str(i["total"]).replace(",", "")) for i in items if i["total"] is not None)
         checks.append({"label": "مجموع البنود يطابق الإجمالي قبل الضريبة",
@@ -214,13 +217,18 @@ def parse_lines(lines: list[str], mode: str = "ocr", pages: int = 1, name: str =
     add("vendor", "اسم المورد", vendor, None, vendor is None)
     add("vat_no", "الرقم الضريبي للمورد", vat, "15 رقماً يبدأ بـ 3", vat is None)
     add("currency", "العملة", currency, None, currency is None)
-    add("subtotal", "الإجمالي قبل الضريبة", _fmt(subtotal), None, subtotal is None)
+    unverified = subtotal is None or vat_amt is None or total is None
+    add("subtotal", "الإجمالي قبل الضريبة", _fmt(subtotal),
+        "مش متحقَّق حسابياً" if unverified and subtotal is not None else None,
+        subtotal is None or unverified)
     add("discount", "الخصم", _fmt(discount), "لا يوجد" if not discount else "خصم على مستوى الفاتورة",
         bool(discount) and mode == "ocr")
     add("vat", "ضريبة القيمة المضافة", _fmt(vat_amt),
-        "لا تطابق 15% من الصافي" if vat_bad else None, vat_amt is None or vat_bad)
+        "لا تطابق 15% من الصافي" if vat_bad else ("مش متحقَّق حسابياً" if unverified and vat_amt is not None else None),
+        vat_amt is None or vat_bad or unverified)
     add("total", "الإجمالي المستحق", _fmt(total),
-        "لا يطابق الصافي + الضريبة" if total_bad else None, total is None or total_bad)
+        "لا يطابق الصافي + الضريبة" if total_bad else ("مش متحقَّق حسابياً" if unverified and total is not None else None),
+        total is None or total_bad or unverified)
 
     flagged = sum(1 for f in fields if f["flag"]) + sum(1 for i in items if i["flag"])
     flagged += sum(1 for c in checks if not c["ok"])
