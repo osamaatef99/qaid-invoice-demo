@@ -1,0 +1,11 @@
+.git
+.gitignore
+node_modules
+shots
+__pycache__
+*.pyc
+*.log
+samples/invoice.html
+README.md
+docs
+.env

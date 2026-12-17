@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Node (سكربتات التصوير فقط، مش جزء من التطبيق)
+node_modules/
+package-lock.json
+
+# أسرار ومتغيرات محلية
+.env
+
+# مخرجات
+shots/
+*.log
