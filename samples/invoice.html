@@ -1,0 +1,63 @@
+<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8">
+<style>
+@font-face{font-family:'PlexAr';src:url('../web/assets/fonts/plex-ar-400.ttf');font-weight:400}
+@font-face{font-family:'PlexAr';src:url('../web/assets/fonts/plex-ar-500.ttf');font-weight:500}
+@font-face{font-family:'PlexAr';src:url('../web/assets/fonts/plex-ar-600.ttf');font-weight:600}
+@page{size:A4;margin:0}
+body{margin:0;font-family:'PlexAr',sans-serif;color:#1b1b1f;font-size:11pt}
+.page{padding:16mm 16mm}
+.top{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #1b1b1f;padding-bottom:8mm}
+.brand{font-size:17pt;font-weight:600}
+.muted{color:#555;font-size:9.5pt;line-height:1.7}
+.title{font-size:14pt;font-weight:600;margin:6mm 0 4mm}
+table{width:100%;border-collapse:collapse;font-size:10pt}
+th,td{padding:3.2mm 2mm;border-bottom:1px solid #d8d8dd;text-align:right}
+th{font-weight:600;background:#f2f2f5;border-bottom:1px solid #b9b9c0}
+.num{font-variant-numeric:tabular-nums}
+.totals{margin-top:8mm;width:62%;margin-right:auto}
+.totals td{border:none;padding:2.2mm 2mm}
+.totals tr.grand td{border-top:1.5px solid #1b1b1f;font-weight:600;font-size:11.5pt}
+.foot{margin-top:12mm;font-size:8.5pt;color:#666;border-top:1px solid #d8d8dd;padding-top:5mm;line-height:1.8}
+</style></head><body><div class="page">
+<div class="top">
+  <div>
+    <div class="brand">شركة الرياض للتوريدات المكتبية</div>
+    <div class="muted">الرياض — طريق الملك عبدالعزيز، مبنى ٤٢<br>الرقم الضريبي: 310123456700003<br>س.ت: 1010456789</div>
+  </div>
+  <div style="text-align:left">
+    <div class="brand" style="font-size:13pt">فاتورة ضريبية</div>
+    <div class="muted">Tax Invoice<br>الأصل / ORIGINAL</div>
+  </div>
+</div>
+
+<div class="title">بيانات الفاتورة</div>
+<table>
+  <tr><td style="width:30%;border:none"><b>رقم الفاتورة:</b> INV-2026-0417</td>
+      <td style="border:none"><b>التاريخ:</b> 2026-12-14</td></tr>
+  <tr><td style="border:none"><b>العميل:</b> مؤسسة الأفق للمحاسبة القانونية</td>
+      <td style="border:none"><b>الرقم الضريبي للعميل:</b> 300987654300003</td></tr>
+  <tr><td style="border:none"><b>طريقة السداد:</b> تحويل بنكي</td>
+      <td style="border:none"><b>أمر الشراء:</b> PO-8842</td></tr>
+</table>
+
+<div class="title">البنود</div>
+<table>
+  <thead><tr><th style="width:44%">الوصف</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th></tr></thead>
+  <tbody>
+    <tr><td>ورق تصوير A4 — 80 جرام</td><td class="num">40</td><td class="num">12.50</td><td class="num">500.00</td></tr>
+    <tr><td>خرطوشة حبر HP 26A</td><td class="num">6</td><td class="num">285.00</td><td class="num">1,710.00</td></tr>
+    <tr><td>ملفات أرشيف مقوى</td><td class="num">25</td><td class="num">8.00</td><td class="num">200.00</td></tr>
+  </tbody>
+</table>
+
+<table class="totals">
+  <tr><td>المجموع قبل الضريبة</td><td class="num">2,410.00</td></tr>
+  <tr><td>الخصم</td><td class="num">120.00</td></tr>
+  <tr><td>المجموع بعد الخصم</td><td class="num">2,290.00</td></tr>
+  <tr><td>ضريبة القيمة المضافة 15%</td><td class="num">361.50</td></tr>
+  <tr class="grand"><td>الإجمالي المستحق</td><td class="num">2,651.50</td></tr>
+</table>
+
+<div class="foot">العملة: ريال سعودي (SAR) — المبالغ تشمل ضريبة القيمة المضافة المطبقة.<br>
+هذه الفاتورة صادرة إلكترونياً ولا تحتاج إلى توقيع. للاستفسار: 011-456-7890</div>
+</div></body></html>
