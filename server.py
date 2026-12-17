@@ -7,7 +7,7 @@ import tempfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from extractor import extract
+from extractor import ScanTooHeavy, extract
 
 ROOT = Path(__file__).parent / "web"
 
@@ -63,6 +63,15 @@ class Handler(BaseHTTPRequestHandler):
             data["file"] = "invoice.pdf"
             body = json.dumps(data, ensure_ascii=False).encode()
             return self._send(200, body, "application/json; charset=utf-8")
+        except ScanTooHeavy:
+            body = json.dumps(
+                {
+                    "error": "الفاتورة دي ممسوحة وثقيلة، مش هنقدر نخلصها في الوقت المناسب. جرّب نسخة أوضح أو PDF فيه نص.",
+                    "code": "scan_too_heavy",
+                },
+                ensure_ascii=False,
+            ).encode()
+            return self._send(422, body, "application/json; charset=utf-8")
         except Exception as exc:  # noqa: BLE001
             body = json.dumps({"error": str(exc)}, ensure_ascii=False).encode()
             return self._send(500, body, "application/json; charset=utf-8")
