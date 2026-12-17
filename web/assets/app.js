@@ -194,9 +194,9 @@ async function upload(file) {
     const res = await fetch(`${API}/api/extract`, { method: "POST", body: file });
     clearTimeout(slow);
     clearTimeout(slower);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-    if (data.error) throw new Error(data.error);
+    const data = await res.json().catch(() => null);
+    if (!res.ok) throw new Error((data && data.error) || `HTTP ${res.status}`);
+    if (data && data.error) throw new Error(data.error);
     els.working.hidden = true;
     els.dropzone.hidden = false;
     setResultMode("live");
@@ -207,7 +207,10 @@ async function upload(file) {
     clearTimeout(slower);
     els.working.hidden = true;
     els.dropzone.hidden = false;
-    showNotice("تعذّر استخراج البيانات من هذا الملف. تأكد أنه PDF فيه نص، وجرّب مرة أخرى.");
+    const msg = err && err.message && /[\u0600-\u06FF]/.test(err.message)
+      ? err.message
+      : "تعذّر استخراج البيانات من هذا الملف. تأكد أنه PDF فيه نص، وجرّب مرة أخرى.";
+    showNotice(msg);
     console.error(err);
   }
 }
