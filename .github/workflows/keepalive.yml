@@ -1,0 +1,19 @@
+name: keepalive
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: ping render health
+        run: |
+          for i in 1 2 3; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" -m 90 https://qaid-demo.onrender.com/health)
+            if [ "$code" = "200" ]; then echo "ok $code on attempt $i"; exit 0; fi
+            echo "attempt $i -> $code"; sleep 15
+          done
+          echo "health check failed"; exit 1
