@@ -18,8 +18,8 @@ import unicodedata
 import pdfplumber
 
 OCR_MAX_PAGES = int(os.environ.get("OCR_MAX_PAGES", "5"))
-OCR_TIMEOUT = float(os.environ.get("OCR_TIMEOUT", "40"))
-OCR_BUDGET = float(os.environ.get("OCR_BUDGET", "60"))
+OCR_TIMEOUT = float(os.environ.get("OCR_TIMEOUT", "25"))
+OCR_BUDGET = float(os.environ.get("OCR_BUDGET", "30"))
 
 
 class ScanTooHeavy(Exception):
