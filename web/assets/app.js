@@ -71,10 +71,10 @@ function render(data) {
     .map(
       (i) => `
       <tr class="${i.flag ? "is-flagged" : ""}">
-        <td class="label" style="width:auto">${esc(i.desc)}</td>
-        <td class="num" dir="ltr">${esc(qty(i.qty))}</td>
-        <td class="num" dir="ltr">${esc(i.unit ?? "—")}</td>
-        <td class="num value">
+        <td class="item-desc" data-label="الوصف">${esc(i.desc)}</td>
+        <td class="num" dir="ltr" data-label="الكمية">${esc(qty(i.qty))}</td>
+        <td class="num" dir="ltr" data-label="سعر الوحدة">${esc(i.unit ?? "—")}</td>
+        <td class="num value" data-label="الإجمالي">
           <span dir="ltr">${esc(i.total ?? "—")}</span>
           ${i.flag ? `<span class="pill pill-flag">مراجعة بشرية</span>` : ""}
           ${i.flag && i.note ? `<span class="field-note">${esc(i.note)}</span>` : ""}
@@ -184,12 +184,16 @@ async function upload(file) {
   els.workingText.textContent = "جارٍ رفع الفاتورة…";
 
   const slow = setTimeout(() => {
-    els.workingText.textContent = "السيرفر يستيقظ بعد فترة خمول… لحظات.";
-  }, 4000);
+    els.workingText.textContent = "بنجهّز السيرفر، ثانية واحدة…";
+  }, 2500);
+  const slower = setTimeout(() => {
+    els.workingText.textContent = "السيرفر كان نايم، بيصحى الآن — عادةً أقل من دقيقة. متقفلش الصفحة.";
+  }, 15000);
 
   try {
     const res = await fetch(`${API}/api/extract`, { method: "POST", body: file });
     clearTimeout(slow);
+    clearTimeout(slower);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     if (data.error) throw new Error(data.error);
@@ -200,6 +204,7 @@ async function upload(file) {
     $("#result").scrollIntoView({ behavior: "smooth", block: "start" });
   } catch (err) {
     clearTimeout(slow);
+    clearTimeout(slower);
     els.working.hidden = true;
     els.dropzone.hidden = false;
     showNotice("تعذّر استخراج البيانات من هذا الملف. تأكد أنه PDF فيه نص، وجرّب مرة أخرى.");
