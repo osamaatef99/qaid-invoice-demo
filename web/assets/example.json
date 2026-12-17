@@ -1,0 +1,116 @@
+{
+ "file": "invoice.pdf",
+ "pages": 1,
+ "mode": "text",
+ "fields": [
+  {
+   "key": "invoice_no",
+   "label": "رقم الفاتورة",
+   "value": "INV-2026-0417",
+   "note": null,
+   "flag": false
+  },
+  {
+   "key": "date",
+   "label": "التاريخ",
+   "value": "14-12-2026",
+   "note": null,
+   "flag": false
+  },
+  {
+   "key": "vendor",
+   "label": "اسم المورد",
+   "value": "شركة الرياض للتوريدات المكتبية",
+   "note": null,
+   "flag": false
+  },
+  {
+   "key": "vat_no",
+   "label": "الرقم الضريبي للمورد",
+   "value": "310123456700003",
+   "note": "15 رقماً يبدأ بـ 3",
+   "flag": false
+  },
+  {
+   "key": "currency",
+   "label": "العملة",
+   "value": "SAR",
+   "note": null,
+   "flag": false
+  },
+  {
+   "key": "subtotal",
+   "label": "الإجمالي قبل الضريبة",
+   "value": "2,410.00",
+   "note": null,
+   "flag": false
+  },
+  {
+   "key": "discount",
+   "label": "الخصم",
+   "value": "120.00",
+   "note": "خصم على مستوى الفاتورة",
+   "flag": false
+  },
+  {
+   "key": "vat",
+   "label": "ضريبة القيمة المضافة",
+   "value": "361.50",
+   "note": "لا تطابق 15% من الصافي",
+   "flag": true
+  },
+  {
+   "key": "total",
+   "label": "الإجمالي المستحق",
+   "value": "2,651.50",
+   "note": null,
+   "flag": false
+  }
+ ],
+ "items": [
+  {
+   "desc": "ورق تصوير 80 — A4 جرام",
+   "qty": "40.00",
+   "unit": "12.50",
+   "total": "500.00",
+   "flag": false,
+   "note": null
+  },
+  {
+   "desc": "خرطوشة حبر 26A HP",
+   "qty": "6.00",
+   "unit": "285.00",
+   "total": "1,710.00",
+   "flag": false,
+   "note": null
+  },
+  {
+   "desc": "ملفات أرشيف مقوى",
+   "qty": "25.00",
+   "unit": "8.00",
+   "total": "200.00",
+   "flag": false,
+   "note": null
+  }
+ ],
+ "checks": [
+  {
+   "label": "الضريبة تساوي 15% من الصافي",
+   "ok": false,
+   "detail": "المتوقع 343.50 · المقروء 361.50"
+  },
+  {
+   "label": "الإجمالي = الصافي + الضريبة",
+   "ok": true,
+   "detail": "المتوقع 2,651.50 · المقروء 2,651.50"
+  },
+  {
+   "label": "مجموع البنود يطابق الإجمالي قبل الضريبة",
+   "ok": true,
+   "detail": "مجموع البنود 2,410.00"
+  }
+ ],
+ "flagged": 2,
+ "fields_total": 9,
+ "fields_ok": 8
+}
