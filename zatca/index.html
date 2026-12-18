@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>قيد — فاحص فواتير ZATCA</title>
+<meta name="description" content="ارفع فاتورة PDF، وخد تقرير بالحقول الناقصة والحساب غير المتوافق مع متطلبات ZATCA. مجاناً وبدون تسجيل.">
+<meta name="theme-color" content="#faf9f5">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23141413'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%233f6b52'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+
+<header class="nav">
+  <div class="nav-inner">
+    <a class="wordmark" href="#top">
+      <span class="wordmark-dot" aria-hidden="true"></span>
+      <span>قيد</span>
+    </a>
+    <span class="nav-tag">فاحص ZATCA</span>
+    <a class="btn btn-primary btn-nav" href="#upload">افحص فاتورة</a>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div class="container">
+      <p class="eyebrow">أداة مجانية · لمكاتب المحاسبة في السعودية</p>
+      <h1>فاتورتك ناقصها إيه<br>عشان تبقى متوافقة مع&nbsp;ZATCA؟</h1>
+      <p class="lead">
+        ارفع فاتورة PDF، وفي ثواني يطلعلك تقرير بالحقول اللي مش ظاهرة، والحساب اللي مش مظبوط،
+        والـQR اللي مش متولّد من الفاتورة نفسها. من غير تسجيل ولا إيميل.
+      </p>
+
+      <div class="upload-card" id="upload">
+        <form class="dropzone" id="dropzone" tabindex="0">
+          <svg class="doc-icon" viewBox="0 0 48 48" aria-hidden="true">
+            <path d="M12 4h17l9 9v31H12z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+            <path d="M29 4v9h9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+            <path d="M18 27h14M18 33h9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+          <p class="drop-title">أفلت فاتورة PDF هنا</p>
+          <p class="drop-sub">أو اختر ملفاً من جهازك</p>
+          <button type="button" class="btn btn-primary" id="pick">اختر ملف PDF</button>
+          <input type="file" id="file" accept="application/pdf,.pdf" hidden>
+          <p class="micro">PDF فيه نص · حتى ١٠ ميجا · الملف بيتقرا وبيتمسح بعد الرد</p>
+        </form>
+
+        <div class="upload-foot">
+          <button type="button" class="btn btn-quiet btn-sm" id="sample">جرّب على فاتورة نموذجية</button>
+          <span class="upload-foot-note">مفيش بيانات بتتخزن. مفيش تسجيل.</span>
+        </div>
+
+        <div class="working" id="working" hidden>
+          <div class="working-row">
+            <span class="spinner" aria-hidden="true"></span>
+            <span id="working-text">جارٍ قراءة الفاتورة…</span>
+          </div>
+          <div class="bar"><span></span></div>
+        </div>
+
+        <div class="notice" id="notice" hidden></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="result-section" hidden>
+    <div class="container">
+      <div class="section-head">
+        <div class="section-head-main">
+          <p class="eyebrow">التقرير</p>
+          <h2 id="verdict-title">نتيجة الفحص</h2>
+        </div>
+      </div>
+      <article class="report" id="report" aria-live="polite"></article>
+    </div>
+  </section>
+
+  <section class="section section-tight" id="how">
+    <div class="container">
+      <div class="section-head">
+        <div class="section-head-main">
+          <p class="eyebrow">قبل ما ترفع</p>
+          <h2>الأداة دي بتعمل إيه، وبالظبط مش بتعمل إيه</h2>
+        </div>
+      </div>
+      <div class="cards">
+        <article class="card">
+          <h3>بتفحص الحقول الظاهرة</h3>
+          <p>الاسم، الرقم الضريبي، التاريخ والوقت، المبالغ، الحساب، وعبارة «شامل الضريبة» — من نص الفاتورة.</p>
+        </article>
+        <article class="card">
+          <h3>وبتقرا الـQR</h3>
+          <p>بتفك رمز الـQR وتقارن اللي جواه باللي مطبوع. لو الرمز من فاتورة تانية، بتقولك.</p>
+        </article>
+        <article class="card">
+          <h3>مش بديل عن الهيئة</h3>
+          <p>الختم التشفيري والهاش والإبلاغ مش بيظهروا في PDF، فالأداة مش بتقدر تتأكد منهم. التقرير بيقولك إيه اللي محتاج تأكيد.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="container footer-inner">
+    <div>
+      <div class="wordmark wordmark-dark">
+        <span class="wordmark-dot" aria-hidden="true"></span>
+        <span>قيد</span>
+      </div>
+      <p class="footer-note">فاحص فواتير ZATCA — أداة مجانية</p>
+    </div>
+    <p class="footer-legal">
+      الأداة بتفحص الحقول الظاهرة في نص الفاتورة بس، ونتيجتها مش إقرار من هيئة الزكاة والضريبة والجمارك
+      بأن الفاتورة مقبولة.
+    </p>
+  </div>
+</footer>
+
+<script src="./config.js"></script>
+<script src="./vendor/jsqr.min.js"></script>
+<script type="module" src="./app.js"></script>
+</body>
+</html>

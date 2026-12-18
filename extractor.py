@@ -237,6 +237,8 @@ def parse_lines(lines: list[str], mode: str = "ocr", pages: int = 1, name: str =
         "file": name,
         "pages": page_count,
         "mode": mode,
+        # نص الفاتورة كما اتقرأ — بيستخدمه فاحص ZATCA في الواجهة.
+        "lines": lines[:250],
         "fields": fields,
         "items": items,
         "checks": checks,
