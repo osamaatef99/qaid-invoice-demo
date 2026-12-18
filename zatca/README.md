@@ -10,13 +10,12 @@
 
 ## النشر
 
-Cloudflare Pages، رفع مباشر من الفولدر ده (مش مربوط بـGit):
+Cloudflare Pages، رفع مباشر (مش مربوط بـGit):
 
-```
-npx wrangler pages deploy zatca --project-name qaid-zatca
-```
+1. Workers & Pages → `qaid-zatca` → Create deployment.
+2. ارفع zip للفولدر ده، ثم Save and deploy.
 
-أو من لوحة Cloudflare: Workers & Pages → Create → Pages → Upload assets.
+المشروع الحالي: https://qaid-zatca.pages.dev
 
 ## إعدادات
 

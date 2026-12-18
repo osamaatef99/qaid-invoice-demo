@@ -27,6 +27,10 @@ let busy = false;
 const esc = (s) =>
   String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
+/* الأرقام والتواريخ جوه جملة عربية بتتقلب في العرض (bidi)، فبنثبّتها LTR. */
+const escLtr = (s) =>
+  esc(s).replace(/([A-Za-z0-9][A-Za-z0-9,.:\-\/]*)/g, (m) => `<bdi dir="ltr">${m}</bdi>`);
+
 function count(n, one, two, few, many) {
   if (n === 0) return `لا ${many}`;
   if (n === 1) return one;
@@ -170,9 +174,9 @@ function render(file, data, fields, rules, qr) {
       }</span>
       <div class="rule-main">
         <div class="rule-name">${esc(r.name)}</div>
-        ${r.detail ? `<div class="rule-detail">${esc(r.detail)}</div>` : ""}
-        ${r.fix && r.status !== "ok" ? `<div class="rule-fix">${esc(r.fix)}</div>` : ""}
-        ${r.src ? `<div class="rule-src">${esc(r.src)}</div>` : ""}
+        ${r.detail ? `<div class="rule-detail">${escLtr(r.detail)}</div>` : ""}
+        ${r.fix && r.status !== "ok" ? `<div class="rule-fix">${escLtr(r.fix)}</div>` : ""}
+        ${r.src ? `<div class="rule-src">${escLtr(r.src)}</div>` : ""}
       </div>
     </div>`;
 
@@ -191,7 +195,7 @@ function render(file, data, fields, rules, qr) {
       <div class="report-file">
         <span class="file-badge">PDF</span>
         <div>
-          <div class="file-name">${esc(data.file || file.name)}</div>
+          <div class="file-name" dir="auto">${esc(data.file || file.name)}</div>
           <div class="file-meta">
             ${data.pages === 1 ? "صفحة واحدة" : `${data.pages || 1} صفحات`} ·
             ${data.mode === "ocr" ? "قراءة بصرية" : "نص PDF"} ·
