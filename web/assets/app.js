@@ -170,7 +170,7 @@ function downloadCsv() {
 async function upload(file) {
   if (!file) return;
   if (!/\.pdf$/i.test(file.name) && file.type !== "application/pdf") {
-    showNotice("الملف لازم يكون PDF. صور الموبايل غير مدعومة في هذه النسخة.");
+    showNotice("الملف لازم يكون PDF.");
     return;
   }
   if (file.size > 10 * 1024 * 1024) {
