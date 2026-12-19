@@ -92,3 +92,11 @@
 ومن رمز الـQR: بيفك الـTLV ويقارن اسم البائع والرقم الضريبي والإجمالي والضريبة باللي مطبوع. لو الرمز من فاتورة تانية، الفرق بيظهر.
 
 > تنبيه: مفيش هنا أي وعد بأن الفاتورة «مقبولة عند الهيئة». الأداة بتوصف الحقول الظاهرة بس.
+
+## صيغة التاريخ على الطبعة (مراجعة 19 ديسمبر)
+
+قاعدة `YYYY-MM-DD` مصدرها **XML Implementation Standard** (BR-KSA-F-01: "A date MUST be formatted YYYY-MM-DD") — يعني قاعدة على حقول الـXML (`cbc:IssueDate`)، مش على شكل التاريخ المطبوع.
+
+وفي المقابل **Guideline for Tax Invoicing and Records under VAT Provisions** (zatca.gov.sa/HelpCenter/guidelines) بيقول في متطلبات اللغة العربية: «Dates expressed in numerals (e.g., 2020/01/21) may be used as part of the Arabic language requirements in the tax invoice. Such numerals must be expressed in the following order: day/month/year.» — وأمثلة الفواتير اللي في نفس الدليل مطبوعة `15/10/2020` و«١٥ أكتوبر ٢٠٢٠».
+
+الخلاصة المطبَّقة في الأداة: أي تاريخ ظاهر واضح (YYYY-MM-DD، DD-MM-YYYY، DD/MM/YYYY، أو مكتوب بالعربي) بيتقبل سليم. الحالة الوحيدة اللي بتفضل «محتاج تأكيد» هي لما يكون اليوم والشهر الاتنين ≤ 12 ومفيش QR يفرّق بينهم.

@@ -67,6 +67,75 @@ function norm(s) {
   return (s || "").normalize("NFKC").replace(/\u0640/g, "");
 }
 
+
+/* ── التواريخ ─────────────────────────────────────────────────
+   قاعدة YYYY-MM-DD في معيار XML (BR-KSA-F-01) بتخص حقول الـXML.
+   على الطبعة، دليل الفوترة الضريبية بتاع الهيئة بيسمح بالتاريخ بالأرقام
+   بترتيب يوم/شهر/سنة، وأمثلته نفسها فيها 15/10/2020 وتاريخ مكتوب بالعربي.
+   فالأداة بتقبل أي تاريخ واضح، و«محتاج تأكيد» للحالات الملتبسة فعلاً بس. */
+const AR_MONTHS = {
+  "يناير": 1, "فبراير": 2, "مارس": 3, "أبريل": 4, "ابريل": 4, "مايو": 5, "يونيو": 6,
+  "يوليو": 7, "أغسطس": 8, "اغسطس": 8, "سبتمبر": 9, "أكتوبر": 10, "اكتوبر": 10,
+  "نوفمبر": 11, "ديسمبر": 12,
+};
+
+function arDigits(s) {
+  return (s || "")
+    .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[\u06f0-\u06f9]/g, (d) => String(d.charCodeAt(0) - 0x06f0));
+}
+
+const pad = (n) => String(n).padStart(2, "0");
+const isoOf = (y, m, d) => `${y}-${pad(m)}-${pad(d)}`;
+const validYmd = (y, m, d) => y >= 2000 && y <= 2100 && m >= 1 && m <= 12 && d >= 1 && d <= 31;
+
+/* بيرجّع { raw, iso, kind } — kind: clear | ambiguous | none */
+/* أرقام عربية-هندية جوه نص عربي بتطلع مقلوبة في الـPDF (٨١ بدل ١٨)،
+   فبنجرب القراءة كما هي وبعد قلب كل مجموعة أرقام، واللي تطلع تاريخ صحيح هي الصح. */
+function arDigitVariants(raw) {
+  const straight = arDigits(raw);
+  const flipped = arDigits(raw.replace(/[\u0660-\u0669\u06f0-\u06f9]{2,}/g, (m) => [...m].reverse().join("")));
+  return straight === flipped ? [straight] : [straight, flipped];
+}
+
+export function parseDate(lines) {
+  const raw = lines.join("\n");
+  for (const text of arDigitVariants(raw)) {
+    const hit = parseDateFrom(text);
+    if (hit && hit.kind !== "none") return hit;
+  }
+  return { raw: null, iso: null, kind: "none" };
+}
+
+function parseDateFrom(text) {
+
+  const arabic = text.match(/(\d{1,4})\s*(?:من\s*)?(يناير|فبراير|مارس|أبريل|ابريل|مايو|يونيو|يوليو|أغسطس|اغسطس|سبتمبر|أكتوبر|اكتوبر|نوفمبر|ديسمبر)\s*(\d{1,4})/);
+  if (arabic) {
+    const a = +arabic[1], b = +arabic[3];
+    const y = a > 31 ? a : b > 31 ? b : null;
+    const d = a > 31 ? b : a;
+    const m = AR_MONTHS[arabic[2]];
+    if (y && validYmd(y, m, d)) return { raw: arabic[0], iso: isoOf(y, m, d), kind: "clear" };
+  }
+
+  const iso = text.match(/(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?!\d)/);
+  if (iso && validYmd(+iso[1], +iso[2], +iso[3])) {
+    return { raw: iso[0], iso: isoOf(+iso[1], +iso[2], +iso[3]), kind: "clear" };
+  }
+
+  const num = text.match(/(?<!\d)(\d{1,2})([-/.])(\d{1,2})\2(\d{2,4})(?!\d)/);
+  if (num) {
+    const a = +num[1], b = +num[3];
+    let y = +num[4];
+    if (y < 100) y += 2000;
+    const raw = num[0];
+    if (a > 12 && b <= 12 && validYmd(y, b, a)) return { raw, iso: isoOf(y, b, a), kind: "clear" };
+    if (b > 12 && a <= 12 && validYmd(y, a, b)) return { raw, iso: isoOf(y, a, b), kind: "clear" };
+    if (validYmd(y, b, a)) return { raw, iso: isoOf(y, b, a), kind: "ambiguous", alt: isoOf(y, a, b) };
+  }
+  return { raw: null, iso: null, kind: "none" };
+}
+
 /* ── استخراج الحقول ──────────────────────────────────────────── */
 const NUM_TOKEN = /^[\d][\d,]*(?:\.\d{1,2})?$/;
 
@@ -141,8 +210,7 @@ export function parseFields(lines) {
     /([A-Za-z0-9][A-Za-z0-9\-/._]{2,30})\s*:?\s*(?:Invoice\s*(?:No\.?|Number)|INV(?![\w-]))\b/i,
   ], false);
 
-  const isoDate = firstMatch(lines, [/(\d{4}-\d{2}-\d{2})/]);
-  const looseDate = isoDate ? null : firstMatch(lines, [/(\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4})/]);
+  const dt = parseDate(lines);
   const time = firstMatch(lines, [/(?<!\d)(\d{1,2}:\d{2}(?::\d{2})?)(?!\d)/]);
 
   const sellerVat = firstMatch(lines, [
@@ -208,7 +276,7 @@ export function parseFields(lines) {
 
   return {
     type, invoiceNo,
-    date: isoDate, dateRaw: isoDate || looseDate, dateFormatOk: Boolean(isoDate),
+    dateRaw: dt.raw, dateISO: dt.iso, dateKind: dt.kind, dateAlt: dt.alt || null,
     time: time || null, timeFormatOk: Boolean(time && /^\d{1,2}:\d{2}:\d{2}$/.test(time)),
     seller, sellerVat, buyer, buyerVat, buyerOtherId,
     subtotal, discount, vatAmount, total,
@@ -240,13 +308,19 @@ function parseItems(lines) {
   if (start < 0) return [];
   const rows = [];
   for (const line of lines.slice(start + 1)) {
-    if (/^(المجموع|المبلغ|الإجمالي|ضريبة|الخصم|العملة|Total|Subtotal)/.test(line)) break;
+    if (/^(المجموع|المبلغ|الإجمالي|ضريبة|الخصم|العملة|Total|Subtotal)/.test(line) && /\d/.test(line)) break;
     const nums = line.match(MONEY_RE) || [];
     if (nums.length < 3) continue;
-    const tot = toNum(nums[nums.length - 1]);
-    const unit = toNum(nums[nums.length - 2]);
-    const qty = toNum(nums[nums.length - 3]);
-    const desc = line.slice(0, line.lastIndexOf(nums[nums.length - 3])).replace(/[—\-|]+$/, "").trim();
+    // الترتيب العربي: وصف ثم كمية ثم سعر ثم إجمالي. الترتيب الإنجليزي بيطلع معكوس
+    // (إجمالي، سعر، كمية، وصف) فبنعرف الاتجاه من أول حرف في السطر.
+    const ltrNums = /^[\d]/.test(line);
+    const tot = toNum(ltrNums ? nums[0] : nums[nums.length - 1]);
+    const unit = toNum(ltrNums ? nums[1] : nums[nums.length - 2]);
+    const qty = toNum(ltrNums ? nums[2] : nums[nums.length - 3]);
+    const desc = (ltrNums
+      ? line.slice(line.lastIndexOf(nums[2]) + nums[2].length)
+      : line.slice(0, line.lastIndexOf(nums[nums.length - 3]))
+    ).replace(/[—\-|]+$/, "").trim();
     if (!desc || tot == null) continue;
     rows.push({ desc, qty, unit, total: tot });
   }
@@ -303,16 +377,23 @@ export function runRules(f, qr) {
     "الملحق (2) — بند 2.1 (Invoice Reference Number)");
 
   /* التاريخ */
-  if (!f.dateRaw) {
+  const qrStampDate = qr && qr.ok && qr.tags && qr.tags[3] ? (String(qr.tags[3]).match(/^(\d{4}-\d{2}-\d{2})/) || [])[1] || null : null;
+  if (f.dateKind === "none") {
     add("date", "تاريخ الإصدار", "missing", "مفيش تاريخ إصدار مقروء في الفاتورة",
-      "تاريخ الإصدار مطلوب على الطبعة بصيغة YYYY-MM-DD.", "الملحق (2) — بند 3.1");
-  } else if (!f.dateFormatOk) {
-    add("date", "تاريخ الإصدار", "missing",
-      `المطبوع «${f.dateRaw}» — المطلوب YYYY-MM-DD`,
-      "اضبط صيغة التاريخ في القالب (أو اعرضه LTR) عشان يطلع 2026-12-14 مش 14-12-2026.",
-      "الملحق (2) — بند 3.1 (YYYY-MM-DD)");
+      "تاريخ إصدار الفاتورة لازم يكون مطبوع عليها.", "الملحق (2) — بند 3.1");
+  } else if (f.dateKind === "clear") {
+    const conflict = qrStampDate && f.dateISO && qrStampDate !== f.dateISO;
+    add("date", "تاريخ الإصدار", conflict ? "missing" : "ok",
+      `المطبوع ${f.dateRaw}${f.dateISO && f.dateRaw !== f.dateISO ? ` (${f.dateISO})` : ""}`,
+      conflict ? `تاريخ الـQR ${qrStampDate} مختلف عن تاريخ الفاتورة المطبوع.` : null,
+      "الملحق (2) — بند 3.1 · دليل الفوترة الضريبية (التاريخ بالأرقام يوم/شهر/سنة)");
   } else {
-    add("date", "تاريخ الإصدار", "ok", `المقروء ${f.dateRaw}`, null, "الملحق (2) — بند 3.1");
+    const qrMatch = qrStampDate && (qrStampDate === f.dateISO || qrStampDate === f.dateAlt);
+    add("date", "تاريخ الإصدار", qrMatch ? "ok" : "unsure",
+      qrMatch ? `المطبوع ${f.dateRaw} — والـQR بيأكد إنه ${qrStampDate}`
+              : `المطبوع ${f.dateRaw} — ينفع ${f.dateISO} أو ${f.dateAlt}`,
+      null,
+      "الملحق (2) — بند 3.1 · دليل الفوترة الضريبية (يوم/شهر/سنة)");
   }
 
   /* الوقت: إجباري في الفاتورة الإلكترونية، ومش مطلوب على الطبعة —
@@ -325,7 +406,7 @@ export function runRules(f, qr) {
       "زوّد الثواني: 14:32:00 بدل 14:32.", "الملحق (2) — بند 3.2 (HH:mm:ss)");
   } else if (qrStamp) {
     const qrDate = (qrStamp.match(/^(\d{4}-\d{2}-\d{2})/) || [])[1] || null;
-    const sameDate = !f.dateRaw || !qrDate || qrDate === f.dateRaw || qrDate.split("-").reverse().join("-") === f.dateRaw;
+    const sameDate = !f.dateISO || !qrDate || qrDate === f.dateISO;
     add("time", "وقت الإصدار", sameDate ? "ok" : "missing",
       `مش مطبوع، وموجود في QR: ${qrStamp}`,
       sameDate ? null : "تاريخ الوقت اللي جوه الـQR مختلف عن تاريخ الفاتورة المطبوع.",
