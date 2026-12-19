@@ -64,29 +64,44 @@ async function scanQr(file) {
     return { found: false, ok: false, reason: "no_pdf" };
   }
   const pages = Math.min(doc.numPages, 2);
-  let foundNonTlv = null;
+  let nonTlv = null;
+  const tryDecode = (img) => (window.jsQR ? window.jsQR(img.data, img.width, img.height, { inversionAttempts: "attemptBoth" }) : null);
+
   for (let p = 1; p <= pages; p++) {
     const page = await doc.getPage(p);
-    for (const scale of [2.2, 3.2]) {
+    for (const scale of [1.6, 2.2, 3.2, 4.2]) {
       const viewport = page.getViewport({ scale });
       const canvas = document.createElement("canvas");
       canvas.width = Math.floor(viewport.width);
       canvas.height = Math.floor(viewport.height);
       const ctx = canvas.getContext("2d", { willReadFrequently: true });
       await page.render({ canvasContext: ctx, viewport }).promise;
-      const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
-      const hit = window.jsQR ? window.jsQR(img.data, img.width, img.height, { inversionAttempts: "attemptBoth" }) : null;
+      let img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      let hit = tryDecode(img);
+      // لو مش لاقيه في الصفحة كلها، بنقسّمها 4 أرباع ونحاول تاني (QR صغير أو دقته واطية).
+      if (!hit) {
+        const halfW = Math.floor(canvas.width / 2), halfH = Math.floor(canvas.height / 2);
+        const quads = [[0, 0], [halfW, 0], [0, halfH], [halfW, halfH]];
+        for (const [qx, qy] of quads) {
+          const c2 = document.createElement("canvas");
+          c2.width = halfW; c2.height = halfH;
+          c2.getContext("2d").drawImage(canvas, qx, qy, halfW, halfH, 0, 0, halfW, halfH);
+          const img2 = c2.getContext("2d").getImageData(0, 0, halfW, halfH);
+          hit = tryDecode(img2);
+          if (hit) break;
+        }
+      }
       canvas.width = canvas.height = 0;
       if (hit && hit.data) {
         const parsed = decodeQrTlv(hit.data);
         if (parsed.ok) return { found: true, ...parsed };
-        foundNonTlv = { found: true, ok: false, reason: parsed.reason, raw: hit.data.slice(0, 40) };
+        nonTlv = { found: true, ok: false, reason: parsed.reason };
         break;
       }
     }
-    if (foundNonTlv) break;
+    if (nonTlv) break;
   }
-  return foundNonTlv || { found: false, ok: false, reason: "not_found" };
+  return nonTlv || { found: false, ok: false, reason: "not_found" };
 }
 
 /* ── الاستخراج من خدمة قيد ───────────────────────────── */
@@ -195,7 +210,7 @@ function render(file, data, fields, rules, qr) {
       <div class="report-file">
         <span class="file-badge">PDF</span>
         <div>
-          <div class="file-name" dir="auto">${esc(data.file || file.name)}</div>
+          <div class="file-name" dir="auto">${esc(file.name)}</div>
           <div class="file-meta">
             ${data.pages === 1 ? "صفحة واحدة" : `${data.pages || 1} صفحات`} ·
             ${data.mode === "ocr" ? "قراءة بصرية" : "نص PDF"} ·

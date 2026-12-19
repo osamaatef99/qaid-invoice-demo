@@ -88,22 +88,39 @@ function valueAfter(lines, labels) {
       const at = line.indexOf(label);
       if (at < 0) continue;
       const rest = line.slice(at + label.length);
+      const before = line.slice(0, at);
       const others = words.filter((w) => w !== label && line.includes(w));
-      const nums = (rest.match(MONEY_RE) || []).filter((n) => !rest.slice(0, rest.indexOf(n)).trim().endsWith("%"));
-      if (!nums.length) continue;
+      const pick = (txt) => {
+        const found = [...txt.matchAll(new RegExp(MONEY_RE.source, "g"))];
+        const nums = found.filter((m) => {
+          const n = m[0];
+          const at = m.index;
+          const before = txt.slice(Math.max(0, at - 8), at).trim().toLowerCase();
+          const after = txt.slice(at + n.length, at + n.length + 1);
+          if (before.endsWith("%") || after === "%") return false;      // نسبة
+          if (before.endsWith(":") || after === ":") return false;      // وقت
+          if (/^(no|رقم|الرقم|\.no)$/.test(before.replace(/[.:]/g, ""))) return false; // رقم تعريف
+          if (!n.includes(".") && !n.includes(",") && n.replace(/\D/g, "").length >= 13) return false; // رقم ضريبي/هوية
+          return true;
+        });
+        return nums.length ? toNum(nums[nums.length - 1][0]) : null;
+      };
       if (others.length >= 2) continue; // سطر عناوين أعمدة، مش قيمة
-      const v = toNum(nums[0]);
+      const v = pick(rest) ?? pick(before);
       if (v != null) return v;
     }
   }
   return null;
 }
 
-function firstMatch(lines, patterns) {
+function firstMatch(lines, patterns, needDigit = false) {
   for (const p of patterns) {
     for (const line of lines) {
       const m = line.match(p);
-      if (m && m[1]) return m[1].trim();
+      if (!m || !m[1]) continue;
+      const v = m[1].trim();
+      if (needDigit && !/\d/.test(v)) continue;
+      return v;
     }
   }
   return null;
@@ -121,7 +138,8 @@ export function parseFields(lines) {
   const invoiceNo = firstMatch(lines, [
     /رقم\s*الفاتورة\s*:?\s*([A-Za-z0-9][A-Za-z0-9\-/._]{2,30})/,
     /(?:Invoice|INV)\s*(?:No\.?|Number|#)\s*:?\s*([A-Za-z0-9][A-Za-z0-9\-/._]{2,30})/i,
-  ]);
+    /([A-Za-z0-9][A-Za-z0-9\-/._]{2,30})\s*:?\s*(?:Invoice\s*(?:No\.?|Number)|INV(?![\w-]))\b/i,
+  ], false);
 
   const isoDate = firstMatch(lines, [/(\d{4}-\d{2}-\d{2})/]);
   const looseDate = isoDate ? null : firstMatch(lines, [/(\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4})/]);
@@ -134,7 +152,9 @@ export function parseFields(lines) {
 
   const buyerVat = (() => {
     const pats = [
-      /(?:الرقم\s*الضريبي\s*للعميل|الرقم\s*الضريبي\s*للمشتري|VAT\s*(?:No|Number)\s*(?:of\s*)?(?:the\s*)?buyer)\s*:?\s*(\d{15})/i,
+      /(?:الرقم\s*الضريبي\s*للعميل|الرقم\s*الضريبي\s*للمشتري)\s*:?\s*(\d{15})/,
+      /(?:Buyer|Customer)\s*VAT\s*(?:No\.?|Number)?\s*:?\s*(\d{15})/i,
+      /VAT\s*(?:No\.?|Number)\s*(?:of\s*)?(?:the\s*)?(?:buyer|customer)\s*:?\s*(\d{15})/i,
     ];
     for (const p of pats) for (const line of lines) {
       const m = line.match(p);
@@ -147,6 +167,15 @@ export function parseFields(lines) {
     /(?:اسم\s*)?(?:المورد|البائع)\s*:?\s*(.{3,70})/,
     /(?:Seller|Supplier)\s*:?\s*(.{3,70})/i,
   ]) || guessSeller(lines, text);
+
+  const buyerOtherId = (() => {
+    for (const line of lines) {
+      if (!/(العميل|المشتري|Buyer|Customer)/i.test(line)) continue;
+      const m = line.match(/(?:سجل\s*تجاري|السجل\s*التجاري|هوية|رقم\s*الهوية|C\.?R\.?|ID)\s*:?\s*(\d{8,12})/i);
+      if (m) return m[1];
+    }
+    return null;
+  })();
 
   const buyer = firstMatch(lines, [
     /(?:اسم\s*)?(?:العميل|المشتري)\s*:?\s*(.{3,70})/,
@@ -170,6 +199,7 @@ export function parseFields(lines) {
   const currency = /(SAR|ر\.س|ريال)/.test(text) ? "SAR" : /(USD|دولار|\$)/.test(text) ? "USD" : null;
 
   const items = parseItems(lines);
+  const hasItemsHeader = /(^|\s)(البنود|الأصناف|تفاصيل الفاتورة|Items)(\s|$)/.test(text) || (/الوصف/.test(text) && /الكمية/.test(text));
   const vatStatement = /شامل(ة)?\s*(ضريبة|الضريبة)|تشمل\s*(ضريبة|الضريبة)|includes?\s*VAT|VAT\s*inclusive/i.test(text);
   const addressLine = lines.find((l) =>
     /(الرياض|جدة|الدمام|مكة|المدينة المنورة|المدينة|الخبر|بريدة|عنيزة|أبها|تبوك|حائل|الطائف|جيزان|نجران|ينبع|الأحساء|الهفوف|الجبيل|الخرج)\b/.test(l) ||
@@ -180,19 +210,20 @@ export function parseFields(lines) {
     type, invoiceNo,
     date: isoDate, dateRaw: isoDate || looseDate, dateFormatOk: Boolean(isoDate),
     time: time || null, timeFormatOk: Boolean(time && /^\d{1,2}:\d{2}:\d{2}$/.test(time)),
-    seller, sellerVat, buyer, buyerVat,
+    seller, sellerVat, buyer, buyerVat, buyerOtherId,
     subtotal, discount, vatAmount, total,
-    currency, items, vatStatement,
+    currency, items, hasItemsHeader, vatStatement,
     address: addressLine || null,
     lineCount: lines.length,
   };
 }
 
 function guessSeller(lines, text) {
-  const company = /(شركة|مؤسسة|مكتب|مصنع|متجر|محدودة|Company|LLC|Ltd|Est\.?)/;
+  const company = /(شركة|مؤسسة|مكتب|مصنع|متجر|محدودة|Company|LLC|Ltd|\bEst\b)/i;
   const bad = /(العميل|الرقم|التاريخ|البنود|الإجمالي|العملة|فاتورة|Tax|Invoice)/;
   for (const line of lines) {
-    const cand = line.split(/فاتورة\s*ضريبية|فاتورة|Tax Invoice|INVOICE/i)[0].replace(/[—\-|]+$/, "").trim();
+    const parts = line.split(/فاتورة\s*ضريبية|فاتورة|Tax Invoice|INVOICE/i).map((x) => x.replace(/^[\s.\-—|]+|[\s.\-—|]+$/g, "").trim());
+    const cand = parts[0] || parts[1] || "";
     if (company.test(cand) && !bad.test(cand) && cand.length > 3 && cand.length <= 70) return cand;
   }
   return null;
@@ -272,31 +303,37 @@ export function runRules(f, qr) {
     "الملحق (2) — بند 2.1 (Invoice Reference Number)");
 
   /* التاريخ */
-  /* ملاحظة مهمة: التاريخ جوّه سطر عربي بيتقري في الـPDF بترتيب الأجزاء من الشمال،
-     فممكن يطلع 14-12-2026 وهو أصله 2026-12-14. عشان كده الصيغة المش واضحة
-     بتتحط «مش متأكد» مش «ناقص». */
   if (!f.dateRaw) {
     add("date", "تاريخ الإصدار", "missing", "مفيش تاريخ إصدار مقروء في الفاتورة",
       "تاريخ الإصدار مطلوب على الطبعة بصيغة YYYY-MM-DD.", "الملحق (2) — بند 3.1");
   } else if (!f.dateFormatOk) {
-    add("date", "صيغة تاريخ الإصدار", "unsure",
-      `المقروء «${f.dateRaw}». الترتيب في الـPDF ممكن يقلب أجزاء التاريخ، فاتأكد بعينك.`,
-      "لو التاريخ مطبوع 14-12-2026، المطلوب 2026-12-14.",
+    add("date", "تاريخ الإصدار", "missing",
+      `المطبوع «${f.dateRaw}» — المطلوب YYYY-MM-DD`,
+      "اضبط صيغة التاريخ في القالب (أو اعرضه LTR) عشان يطلع 2026-12-14 مش 14-12-2026.",
       "الملحق (2) — بند 3.1 (YYYY-MM-DD)");
   } else {
     add("date", "تاريخ الإصدار", "ok", `المقروء ${f.dateRaw}`, null, "الملحق (2) — بند 3.1");
   }
 
-  /* الوقت — إجباري في الفاتورة الإلكترونية، بس مش مطلوب يظهر على الطبعة */
-  if (!f.time) {
-    add("time", "وقت الإصدار", "unsure", "مفيش وقت مطبوع على الفاتورة",
-      "الوقت إجباري في الفاتورة الإلكترونية (HH:mm:ss)، بس مش لازم يظهر على الطبعة.",
-      "الملحق (2) — بند 3.2");
-  } else if (!f.timeFormatOk) {
-    add("time", "وقت الإصدار", "unsure", `المقروء «${f.time}» — الصيغة المطلوبة HH:mm:ss`,
-      "زوّد الثواني: 14:32:00 بدل 14:32.", "الملحق (2) — بند 3.2");
-  } else {
+  /* الوقت: إجباري في الفاتورة الإلكترونية، ومش مطلوب على الطبعة —
+     فلو مش مطبوع بناخده من الـQR (Tag 3) لو موجود. */
+  const qrStamp = qr && qr.ok && qr.tags && qr.tags[3] ? String(qr.tags[3]) : null;
+  if (f.time && f.timeFormatOk) {
     add("time", "وقت الإصدار", "ok", `المقروء ${f.time}`, null, "الملحق (2) — بند 3.2");
+  } else if (f.time) {
+    add("time", "وقت الإصدار", "missing", `المطبوع «${f.time}» — الصيغة المطلوبة HH:mm:ss`,
+      "زوّد الثواني: 14:32:00 بدل 14:32.", "الملحق (2) — بند 3.2 (HH:mm:ss)");
+  } else if (qrStamp) {
+    const qrDate = (qrStamp.match(/^(\d{4}-\d{2}-\d{2})/) || [])[1] || null;
+    const sameDate = !f.dateRaw || !qrDate || qrDate === f.dateRaw || qrDate.split("-").reverse().join("-") === f.dateRaw;
+    add("time", "وقت الإصدار", sameDate ? "ok" : "missing",
+      `مش مطبوع، وموجود في QR: ${qrStamp}`,
+      sameDate ? null : "تاريخ الوقت اللي جوه الـQR مختلف عن تاريخ الفاتورة المطبوع.",
+      "الملحق (2) — بند 3.2 · الدليل الفني (Tag 3)");
+  } else {
+    add("time", "وقت الإصدار", "ok",
+      "مش مطبوع — وده مسموح: الوقت إجباري في الفاتورة الإلكترونية، بس مش مطلوب يظهر على الطبعة",
+      null, "الملحق (2) — بند 3.2 (الظهور على الطبعة: غير مطلوب)");
   }
 
   /* البائع */
@@ -321,7 +358,7 @@ export function runRules(f, qr) {
   }
 
   /* العنوان */
-  add("address", "عنوان البائع", f.address ? "ok" : "unsure",
+  add("address", "عنوان البائع", f.address ? "ok" : "missing",
     f.address ? `المقروء: ${f.address.slice(0, 80)}` : "مقدرناش نأكد عنوان من النص",
     "العنوان مطلوب يظهر على الفاتورة.",
     "الملحق (2) — بند 4.2 (عنوان البائع)");
@@ -332,17 +369,14 @@ export function runRules(f, qr) {
       f.buyer ? `المقروء: ${f.buyer}` : "الفاتورة الضريبية (B2B) لازم فيها اسم العميل",
       "اسم العميل إجباري في الفاتورة الضريبية العادية.",
       "الملحق (2) — بند 5.1 (اسم المشتري)");
-    add("buyer_vat", "الرقم الضريبي للعميل", f.buyerVat ? "ok" : "unsure",
-      f.buyerVat ? `المقروء ${f.buyerVat}` : "لو العميل مسجّل في الضريبة لازم رقمه يظهر؛ ولو مش مسجّل لازم رقم تعريف تاني",
-      "لو العميل مسجّل، ضيف رقمه الضريبي. لو مش مسجّل، ضيف رقم تعريف (سجل تجاري/هوية).",
-      "الملحق (2) — بنود 5.3 و5.4 (شرطية)");
+    add("buyer_vat", "رقم تعريف العميل", (f.buyerVat || f.buyerOtherId) ? "ok" : "missing",
+      f.buyerVat ? `الرقم الضريبي: ${f.buyerVat}` : f.buyerOtherId ? `رقم تعريف بديل: ${f.buyerOtherId}` : "مفيش رقم ضريبي ولا رقم تعريف بديل للعميل",
+      (f.buyerVat || f.buyerOtherId) ? null : "الفاتورة الضريبية محتاجة رقم العميل الضريبي، أو رقم تعريف بديل (سجل تجاري/هوية).",
+      "الملحق (2) — بنود 5.3 و5.4");
   } else if (isSimplified) {
     add("buyer", "اسم العميل", "ok",
       f.buyer ? `المقروء: ${f.buyer}` : "مش إجباري في المبسطة إلا لتعليم/صحة خاصة للمواطنين",
       null, "الملحق (2) — بند 5.1 (شرطي)");
-  } else {
-    add("buyer", "بيانات العميل", "unsure", "مش واضح نوع الفاتورة، فمش بنقدر نحدد إجباري ولا لأ",
-      null, "الملحق (2) — بند 5");
   }
 
   /* المبالغ */
@@ -371,9 +405,6 @@ export function runRules(f, qr) {
       `المتوقع ${fmt(expected)} · المطبوع ${fmt(f.vatAmount)}`,
       diff <= tol ? null : "راجع حساب الضريبة أو نسبة الضريبة على الفاتورة.",
       "لائحة الضريبة — 15% (الملحق (2) بند 7.8)");
-  } else {
-    add("vat_math", "الضريبة = 15% من الصافي", "unsure", "ناقص أرقام، فمش قادرين نتحقق من الحساب",
-      null, "الملحق (2) — بند 7.8");
   }
 
   if (f.subtotal != null && f.vatAmount != null && f.total != null) {
@@ -384,9 +415,6 @@ export function runRules(f, qr) {
       `المتوقع ${fmt(expected)} · المطبوع ${fmt(f.total)}`,
       diff <= 0.05 ? null : "الإجمالي مش مطابق لمجموع الصافي والضريبة.",
       "الملحق (2) — بند 8.5");
-  } else {
-    add("total_math", "الإجمالي = الصافي + الضريبة", "unsure", "ناقص أرقام، فمش قادرين نتحقق",
-      null, "الملحق (2) — بند 8.5");
   }
 
   /* العملة */
@@ -396,10 +424,19 @@ export function runRules(f, qr) {
     "الملحق (2) — بند 8.4 (VAT Total must be in SAR)");
 
   /* البنود */
-  add("items", "البنود فيها وصف وكمية وسعر", f.items.length ? "ok" : "unsure",
-    f.items.length ? `${f.items.length} بند مقروء` : "مقدرناش نقرا بنود بترتيب واضح",
-    "كل بند لازم يظهر بوصفه وكميته وسعر وحدته.",
-    "الملحق (2) — بنود 7.1 و7.3 و7.4");
+  if (f.items.length) {
+    add("items", "البنود فيها وصف وكمية وسعر", "ok", `${f.items.length} بند مقروء`, null,
+      "الملحق (2) — بنود 7.1 و7.3 و7.4");
+  } else if (f.hasItemsHeader) {
+    add("items", "بنود الفاتورة", "unsure",
+      "فيه قسم بنود في الفاتورة، بس الأعمدة مش مقروءة كسطور (وصف/كمية/سعر/إجمالي)",
+      "لو البنود مطبوعة كأعمدة عادية، الأداة هتقراها. لو التخطيط مختلف، راجعها بعينك.",
+      "الملحق (2) — بنود 7.1 و7.3 و7.4");
+  } else {
+    add("items", "بنود الفاتورة", "missing", "مفيش بنود (وصف/كمية/سعر) مقروءة في الفاتورة",
+      "الفاتورة لازم فيها بنود بوصفها وكميتها وسعرها.",
+      "الملحق (2) — بنود 7.1 و7.3 و7.4");
+  }
 
   /* عبارة شامل الضريبة */
   if (isSimplified) {
@@ -447,9 +484,9 @@ export function runRules(f, qr) {
       "الرمز لازم يتولّد من الفاتورة نفسها ويحتوي: اسم البائع، الرقم الضريبي، الوقت، الإجمالي، الضريبة.",
       "الملحق (2) — بند 2.4 · الدليل الفني ص.58 (TLV)");
   } else {
-    add("qr", "رمز QR", "unsure",
-      "مفيش رمز QR اتقرأ في الصفحة — يا إما مش موجود يا إما دقته واطية",
-      "الـQR إجباري على الفاتورة المطبوعة. اتأكد إنه موجود وإنه مقروء بالموبايل.",
+    add("qr", "رمز QR", "missing",
+      "مفيش رمز QR اتقرأ في الصفحة (جرّبناه على ٤ مقاسات وتقسيمات للصفحة)",
+      "الـQR إجباري على الفاتورة المطبوعة، ولازم يتولّد من الفاتورة نفسها.",
       "الملحق (2) — بند 2.4 · الدليل الفني ص.58");
   }
 
