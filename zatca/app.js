@@ -5,7 +5,7 @@ pdfjs.GlobalWorkerOptions.workerSrc = "./vendor/pdf.worker.min.mjs";
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const API = ((window.QAID_ZATCA && window.QAID_ZATCA.api) || "").replace(/\/$/, "");
-const CONTACT = (window.QAID_ZATCA && window.QAID_ZATCA.contact) || "";
+const CONTACTS = (window.QAID_ZATCA && window.QAID_ZATCA.contacts) || [];
 
 const els = {
   dropzone: $("#dropzone"),
@@ -254,7 +254,7 @@ function render(file, data, fields, rules, qr) {
   cta.className = "cta";
   cta.innerHTML = `
     <p><strong>الفاتورة ناقصة حاجة؟</strong> مكتبك ممكن يصلّحها في دقايق، أو نبني لك أداة تسحب بيانات الفواتير لشيت واحد بدل ما حد يكتبها بإيده.</p>
-    ${CONTACT ? `<a class="btn btn-primary btn-sm" href="${esc(CONTACT)}" target="_blank" rel="noopener">كلّمنا</a>` : ""}
+    ${CONTACTS.map((contact, index) => `<a class="btn ${index === 0 ? "btn-primary" : "btn-tint"} btn-sm" href="${esc(contact.href)}" target="_blank" rel="noopener">${esc(contact.label)}</a>`).join("")}
   `;
   if (!document.querySelector(".cta")) els.section.querySelector(".container").appendChild(cta);
 
